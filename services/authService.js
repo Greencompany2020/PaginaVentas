@@ -91,7 +91,7 @@ import configuradorProvider from "./providers/configuradorProvider";
 export default function authService(){
     const login = async (body) => {
         try {
-            const {data} = await configuradorProvider.post('/auth/login', body);
+            const {data} = await configuradorProvider.post('/auth/login', body, { skipAuthRefresh: true });
             return data;
         } catch (error) {
             throw error;
