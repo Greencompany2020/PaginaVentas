@@ -30,7 +30,7 @@ jobs:
           context: .
           tags: ${{ env.TEST_TAG }}
           build-args: |
-            API_DIGITALIZADO_URL=http://build.image.net/api/api-1,
-            API_CONFIGURADOR_URL=http://build.image.net/api/api-2,
-            API_VENTAS_URL=http://build.image.net/api/api-3,
+            API_DIGITALIZADO_URL=http://build.image.net/api/api-1
+            API_CONFIGURADOR_URL=http://build.image.net/api/api-2
+            API_VENTAS_URL=http://build.image.net/api/api-3
             COOKIE_DOMAIN=image.net

@@ -1,12 +1,14 @@
-FROM node:16-alpine AS deps
+FROM node:16-alpine AS base
+
+FROM base AS deps
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
-COPY package.json .
-COPY package-lock.json .
-RUN npm ci
+COPY package.json package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci
 
-FROM node:16-alpine AS builder
+FROM base AS builder
 WORKDIR /app
+ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
@@ -16,31 +18,22 @@ ARG API_DIGITALIZADO_URL
 ARG COOKIE_DOMAIN
 RUN npm run build
 
-FROM node:16-alpine AS prod-deps
-WORKDIR /app
-COPY --from=builder /app/node_modules ./node_modules
-COPY package.json .
-COPY package-lock.json .
-RUN npm prune --production
-
-FROM node:16-alpine AS runner
-
+FROM base AS runner
 WORKDIR /app
 
-ENV NODE_ENV production
-ENV NEXT_TELEMETRY_DISABLED 1
+ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV PORT=3000
 
-RUN addgroup --system --gid 1001 nodejs
-RUN adduser --system --uid 1001 nextjs
+RUN addgroup --system --gid 1001 nodejs && \
+    adduser --system --uid 1001 nextjs
 
-COPY --from=builder /app/package.json /app/package-lock.json ./
 COPY --from=builder /app/public ./public
-COPY --from=builder --chown=nextjs:nodejs /app/.next ./.next
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
-COPY --from=prod-deps /app/node_modules ./node_modules
-COPY --from=builder /app/next.config.js ./
 
 USER nextjs
 
-CMD ["npm", "start"]
+EXPOSE 3000
+
+CMD ["node", "server.js"]
